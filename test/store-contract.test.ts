@@ -152,7 +152,7 @@ for (const [label, make] of factories) {
     s.insertGrant({
       id: "grant-1", orgId: "org-1", ipId: "ip-1", recipientId: "p-1",
       invitationId: null, effectiveRecipientId: "p-1", purpose: "production",
-      startAt: 0, endAt: 9999, state: "active", rev: 1, createdBy: "dist-1",
+      startAt: 0, endAt: 9999, state: "active", revokedAt: null, rev: 1, createdBy: "dist-1",
       items: [{ versionId: "ver-1", allowPreview: true, allowOriginal: true }],
     });
     const snap = s.deliverySnapshot("grant-1", "ver-1");

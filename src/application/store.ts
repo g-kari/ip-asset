@@ -53,6 +53,7 @@ export interface InvitationRow {
 export interface GrantRow extends GrantSnapshot {
   recipientId: string | null;
   invitationId: string | null;
+  revokedAt: number | null;
   rev: number;
   createdBy: string;
 }
