@@ -190,6 +190,12 @@ export class MemoryMetadataStore implements MetadataStore {
   }
 
   insertGrant(row: GrantRow) { this.s.grants.set(row.id, clone(row)); }
+  listAllGrants() { return [...this.s.grants.values()].map(clone); }
+  listAllVersions() { return [...this.s.versions.values()].map(clone); }
+  setGrantEffectiveRecipient(id: string, principalId: string) {
+    const g = this.s.grants.get(id);
+    if (g) g.effectiveRecipientId = principalId;
+  }
   getGrant(id: string) {
     const g = this.s.grants.get(id);
     return g ? clone(g) : null;

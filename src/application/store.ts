@@ -148,6 +148,10 @@ export interface MetadataStore {
 
   insertGrant(row: GrantRow): void;
   getGrant(id: string): GrantRow | null;
+  listAllGrants(): GrantRow[];
+  listAllVersions(): VersionRow[];
+  /** 招待 claim 後に grant の実効宛先を確定させる */
+  setGrantEffectiveRecipient(id: string, principalId: string): void;
   listGrantsByIp(orgId: string, ipId: string): GrantRow[];
   listGrantsForRecipient(principalId: string): GrantRow[];
   /** active のときだけ取消。変更できたら true */

@@ -288,6 +288,15 @@ export class SqliteMetadataStore implements MetadataStore {
     const r = this.get("SELECT * FROM grants WHERE id=?", id);
     return r ? this.grant(r) : null;
   }
+  listAllGrants() {
+    return this.all("SELECT * FROM grants").map((r) => this.grant(r));
+  }
+  listAllVersions() {
+    return this.all("SELECT * FROM versions").map((r) => this.version(r));
+  }
+  setGrantEffectiveRecipient(id: string, principalId: string) {
+    this.run("UPDATE grants SET effective_recipient_id=? WHERE id=?", principalId, id);
+  }
   listGrantsByIp(orgId: string, ipId: string) {
     return this.all("SELECT * FROM grants WHERE org_id=? AND ip_id=?", orgId, ipId).map((r) => this.grant(r));
   }
