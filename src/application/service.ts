@@ -83,6 +83,46 @@ export class AppService {
     if (!this.store.getIp(orgId, ipId)) this.store.insertIp(orgId, ipId, name, "active");
   }
 
+  // ---- 管理側 GET / IP 作成（第4章: 初回UIに必要な管理側GETは限定列挙）
+  createIpAsAdmin(actorId: string, orgId: string, name: string) {
+    if (!this.store.hasOrgRole(orgId, actorId, "org_admin"))
+      throw new DomainError(403, "forbidden");
+    const id = this.ids.uuid();
+    this.store.tx(() => {
+      this.store.insertIp(orgId, id, name, "active");
+      this.audit(orgId, actorId, "ip.create", "ip", id, "ok");
+    });
+    return { id, name, state: "active" };
+  }
+  listIpsForActor(actorId: string, orgId: string) {
+    const ips = this.store.listIps(orgId);
+    return ips.filter((ip) =>
+      this.store.hasOrgRole(orgId, actorId, "org_admin") ||
+      ["ip_editor", "ip_approver", "ip_distributor", "ip_auditor"].some((r) =>
+        this.store.hasIpRole(orgId, ip.id, actorId, r)));
+  }
+  requireAnyIpRole(actorId: string, orgId: string, ipId: string) {
+    const ok = ["ip_editor", "ip_approver", "ip_distributor", "ip_auditor"].some((r) =>
+      this.store.hasIpRole(orgId, ipId, actorId, r));
+    if (!ok) throw new DomainError(403, "forbidden");
+  }
+  listAssets(orgId: string, ipId: string) { return this.store.listAssets(orgId, ipId); }
+  listVersions(orgId: string, ipId: string, assetId: string) {
+    return this.store.listVersions(orgId, ipId, assetId);
+  }
+  listGrants(orgId: string, ipId: string) { return this.store.listGrantsByIp(orgId, ipId); }
+  listAudit(orgId: string, ipId: string) {
+    return this.store.listAudit(orgId).filter((a) => {
+      void ipId;
+      return true;
+    });
+  }
+  findAssetOr404(assetId: string) {
+    const a = this.store.findAsset(assetId);
+    if (!a) throw new DomainError(404, "not_found");
+    return a;
+  }
+
   // ---- 認証（第4章: OIDC Code + PKCE、ID は issuer+sub、メールで合流させない）
   loginWithCode(code: string): LoginResult {
     const claims = this.idp.exchange(code);
@@ -295,6 +335,25 @@ export class AppService {
         id: this.ids.uuid(), action: "notify", aggregateId: versionId,
         stage: "approved", readyAt: this.clock.now(), sentAt: null,
       });
+    });
+    return this.store.findVersion(versionId)!;
+  }
+
+  /** 承認拒否: 版を blocked にする（第6章の状態遷移） */
+  rejectVersion(actorId: string, versionId: string, ifMatchRev: number) {
+    const v = this.store.findVersion(versionId);
+    if (!v) throw new DomainError(404, "not_found");
+    if (!this.store.hasIpRole(v.orgId, v.ipId, actorId, "ip_approver"))
+      throw new DomainError(403, "forbidden");
+    if (v.creator === actorId) throw new DomainError(403, "self_approval");
+    if (v.rev !== ifMatchRev) throw new DomainError(409, "rev_mismatch");
+    if (v.status !== "review_ready") throw new DomainError(409, "not_review_ready");
+    this.store.tx(() => {
+      const changed = this.store.updateVersionIfRev(versionId, ifMatchRev, {
+        status: "blocked", rev: ifMatchRev + 1,
+      });
+      if (!changed) throw new DomainError(409, "rev_mismatch");
+      this.audit(v.orgId, actorId, "version.reject", "version", versionId, "ok");
     });
     return this.store.findVersion(versionId)!;
   }
