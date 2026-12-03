@@ -1,0 +1,1 @@
+{"description":"IPアセット管理・提供システム P0（合成環境のみ、KAZAMI-358 詳細設計 v0.2）","name":"ip-asset","private":true,"scripts":{"test":"node --test test/*.test.ts"},"type":"module","version":"0.1.0"}
